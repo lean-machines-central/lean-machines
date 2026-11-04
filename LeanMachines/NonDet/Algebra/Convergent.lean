@@ -26,7 +26,7 @@ instance [Preorder v] [Machine CTX M] : Functor (AnticipatedNDEvent v M γ) wher
         intros Hinv Hgrd
         have Hfeas := ev.po.feasibility m x Hinv Hgrd
         obtain ⟨y, m', Heff⟩ := Hfeas
-        exists (f y) ; exists m' ; exists y
+        exists m' ; exists y
 
     variant := ev.po.variant
 
@@ -76,7 +76,7 @@ instance [Preorder v] [WellFoundedLT v] [Machine CTX M] : Functor (ConvergentNDE
           intros Hinv Hgrd
           have Hfeas := ev.po.feasibility m x Hinv Hgrd
           obtain ⟨y, m', Heff⟩ := Hfeas
-          exists (f y) ; exists m' ; exists y
+          exists m' ; exists y
 
       variant := ev.po.variant
 
@@ -338,9 +338,12 @@ instance  [Preorder v] [WellFoundedLT v] [Machine CTX M] : LawfulProfunctor (Con
       have Hdc' := LawfulProfunctor.dimap_comp (pf:=_NDEvent M) f f' g g'
       have Hdc : Profunctor.dimap (f' ∘ f) (g ∘ g') event.to_NDEvent = (Profunctor.dimap f g ∘ Profunctor.dimap f' g') event.to_NDEvent := by
                                exact congrFun Hdc' event.to_NDEvent
-      simp[Profunctor.dimap,ContravariantFunctor.contramap,Functor.map] at *
-      constructor
-      · assumption
+      simp only [Profunctor.dimap, Functor.map, CoNDEvent_from_NDEvent,
+        ContravariantFunctor.contramap, Function.comp_apply, NDEvent_from_CoNDEvent, ↓existsAndEq,
+        Prod.mk.eta, and_true, CoConvergentNDEvent_from_ConvergentNDEvent,
+        ConvergentNDEvent_from_CoConvergentNDEvent, ConvergentNDEvent.mk.injEq, and_self,
+        true_and] at *
+
       -- can't finish the proof because of higher order equality for POs.
       sorry
 

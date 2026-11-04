@@ -29,7 +29,6 @@ instance [Machine CTX M] : Functor (OrdinaryNDEvent M γ) where
           intros Hinv Hgrd
           have Hfeas := event.po.feasibility m z Hinv Hgrd
           obtain ⟨y, m', Hfeas⟩ := Hfeas
-          exists (f y)
           exists m'
           exists y
     }
@@ -41,13 +40,8 @@ instance [Machine CTX M] : LawfulFunctor (OrdinaryNDEvent M γ) where
   id_map ev := by simp [Functor.map]
 
   comp_map g h ev := by
-    simp [Functor.map]
-    cases ev
-    case mk _ev _po =>
-      simp
-      have Hcm := LawfulFunctor.comp_map g h _ev
-      simp [Functor.map] at Hcm
-      assumption
+    simp only [Functor.map, ↓existsAndEq, Function.comp_apply, and_true]
+
 
 /- XXX:
 --  The output contravariant functor not provable, because we would
@@ -130,8 +124,10 @@ instance [Machine CTX M] : LawfulProfunctor (OrdinaryNDEvent M) where
     cases event
     case _ ev safe feas =>
       simp at *
-      simp [Profunctor.dimap, ContravariantFunctor.contramap, Functor.map] at *
-      simp [*]
+      simp only [Profunctor.dimap, Functor.map, CoNDEvent_from_NDEvent,
+        ContravariantFunctor.contramap, Function.comp_apply, NDEvent_from_CoNDEvent, ↓existsAndEq,
+        Prod.mk.eta, and_true, CoOrdinaryNDEvent_from_OrdinaryNDEvent,
+        OrdinaryNDEvent_from_CoOrdinaryNDEvent] at *
 
 instance [Machine CTX M] : StrongProfunctor (OrdinaryNDEvent M) where
   first' {α β γ} (event : OrdinaryNDEvent M α β): OrdinaryNDEvent M (α × γ) (β × γ) :=
@@ -228,16 +224,17 @@ instance [Machine CTX M]: Category (OrdinaryNDEvent M) where
           intros Hinv
           have Hsafe₁ := ev₁.po.safety m x Hinv
           have Hsafe₂ := ev₂.po.safety
-          simp [ev] at *
-          intro ⟨Hgrd₁,Hgrd₂'⟩ z m'' y m' Heff₁ Heff₂'
+          simp only [Category.comp, Prod.mk.eta, forall_exists_index, and_imp, forall_and_index,
+            ev] at *
+          intro Hgrd₁ Hgrd₂' z m'' y m' Heff₁ Heff₂'
           have Hsafe₁ := Hsafe₁ Hgrd₁ y m' Heff₁
           have Hgrd₂ := Hgrd₂' Hgrd₁ y m' Heff₁
           have Heff₂ := Heff₂' Heff₁
           apply Hsafe₂ m' y Hsafe₁ <;> assumption
 
       feasibility := fun m x => by
-          simp [ev]
-          intro Hinv ⟨Hgrd₁,Hgrd₂'⟩
+          simp only [Category.comp, Prod.mk.eta, forall_and_index, ev]
+          intro Hinv Hgrd₁ Hgrd₂'
           have Hfeas₁ := ev₁.po.feasibility m x Hinv Hgrd₁
           obtain ⟨y, m', Heff₁⟩ := Hfeas₁
           have Hsafe₁ := ev₁.po.safety m x Hinv Hgrd₁ y m' Heff₁
@@ -310,7 +307,7 @@ instance [Machine CTX M] [ParallelMachine M]: Arrow (OrdinaryNDEvent M) where
       po := {
         safety := fun m (x₁,x₂) => by
             simp [event, Arrow.split]
-            intro Hinv ⟨Hgrd₁, Hgrd₂⟩ y₁ y₂ m' m'₁ Heff₁ m'₂ Heff₂ Hm'
+            intro Hinv Hgrd₁ Hgrd₂ y₁ y₂ m' m'₁ Heff₁ m'₂ Heff₂ Hm'
             have Hsafe₁ := ev₁.po.safety m x₁ Hinv Hgrd₁ y₁ m'₁ Heff₁
             have Hsafe₂ := ev₂.po.safety m x₂ Hinv Hgrd₂ y₂ m'₂ Heff₂
             rw [Hm']
@@ -319,17 +316,14 @@ instance [Machine CTX M] [ParallelMachine M]: Arrow (OrdinaryNDEvent M) where
         -- this could be called "weak feasibility"
         feasibility := fun m (x₁, x₂) => by
             simp [Arrow.split, event]
-            intro Hinv ⟨Hgrd₁, Hgrd₂⟩
+            intro Hinv Hgrd₁ Hgrd₂
             have Hfeas₁ := ev₁.po.feasibility m x₁ Hinv Hgrd₁
             have Hfeas₂ := ev₂.po.feasibility m x₂ Hinv Hgrd₂
             obtain ⟨y₁, m'₁, Hfeas₁⟩ := Hfeas₁
             obtain ⟨y₂, m'₂, Hfeas₂⟩ := Hfeas₂
-            exists y₁ ; exists y₂
-            exists (m'₁ * m'₂)
-            exists m'₁
             constructor
-            · assumption
-            exists m'₂
+            · exists y₁ ; exists m'₁
+            · exists y₂ ; exists m'₂
         }
       }
 
@@ -343,8 +337,7 @@ instance [Machine CTX M] [ParallelMachine M]: Arrow (OrdinaryNDEvent M) where
     po := {
       safety := fun m (x,y) => by
         simp [event, Arrow.first]
-        intros Hinv Hgrd
-        intros u _ m' Heff _
+        intros Hinv Hgrd u _ m' Heff _
         apply ev.po.safety m x Hinv Hgrd u m' Heff
 
       feasibility := fun m (x,y) => by
@@ -362,7 +355,7 @@ instance [Machine CTX M] [ParallelMachine M]: LawfulArrow (OrdinaryNDEvent M) wh
   arrow_id := by simp [Arrow.arrow]
 
   arrow_ext {α β γ } f :=
-      by simp [Arrow.arrow, Arrow.first, Arrow.split]
+      by simp [Arrow.arrow, Arrow.first]
          funext m (x₁, x₂) grd ((y₁, y₂), m')
          simp
          constructor <;> (intros ; simp [*])

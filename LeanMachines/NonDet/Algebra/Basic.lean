@@ -19,26 +19,7 @@ instance [Machine CTX M] : LawfulFunctor (_NDEvent M γ) where
   map_const := rfl
   id_map ev := by simp [Functor.map]
 
-  comp_map g h ev := by
-    simp [Functor.map]
-    funext m x grd (y,m')
-    apply propext
-    constructor
-    · intro Hz
-      cases Hz
-      case _ z H =>
-        simp at H
-        simp
-        exists (g z)
-        constructor
-        · exists z
-          simp [H]
-        simp [H]
-    simp
-    intros z t Heff Heq₁ Heq₂
-    exists t
-    simp [Heff, Heq₁, Heq₂]
-
+  comp_map g h ev := by simp [Functor.map]
 
 -- There are two possible, distinct ContravariantFunctor functors
 -- for non-deterministic events.
@@ -89,29 +70,11 @@ instance [Machine CTX M] : LawfulProfunctor (_NDEvent M) where
   dimap_id := by simp [Profunctor.dimap, ContravariantFunctor.contramap]
                  exact fun {α β} => rfl
   dimap_comp f f' g g' := by
-    simp [Profunctor.dimap, ContravariantFunctor.contramap, Functor.map]
+    simp only [Profunctor.dimap, Functor.map, CoNDEvent_from_NDEvent,
+      ContravariantFunctor.contramap, Function.comp_apply, NDEvent_from_CoNDEvent, ↓existsAndEq,
+      Prod.mk.eta, and_true]
     funext ev
-    simp
-    funext m x grd (y,m')
-    simp
-    constructor
-    · intro Heff
-      cases Heff
-      case _ u Heff =>
-        exists (g' u)
-        simp [Heff]
-        exists u
-        simp [Heff]
-    intro Heff
-    cases Heff
-    case _ t Heff =>
-      simp at Heff
-      cases Heff
-      case _ Heff Hy =>
-        cases Heff
-        case _ u Heff =>
-          exists u
-          simp [Heff, Hy]
+    simp only [Function.comp_apply, ↓existsAndEq, and_true]
 
 instance [Machine CTX M] : StrongProfunctor (_NDEvent M) where
   first' {α β γ} (ev : _NDEvent M α β): _NDEvent M (α × γ) (β × γ) :=
@@ -123,11 +86,11 @@ instance [Machine CTX M] : StrongProfunctor (_NDEvent M) where
 instance [Machine CTX M] : LawfulStrongProfunctor (_NDEvent M) where
   dimap_pi_id :=
     by
-      simp[Profunctor.dimap,Prod.fst,StrongProfunctor.first']
+      simp[Profunctor.dimap,StrongProfunctor.first']
       simp[ContravariantFunctor.contramap,Functor.map]
   first_first :=
     by
-      simp[Profunctor.dimap,Prod.fst,StrongProfunctor.first']
+      simp[Profunctor.dimap,StrongProfunctor.first']
       simp[ContravariantFunctor.contramap,Functor.map]
       simp[α_,α_inv]
       intros α β γ γ' a
@@ -233,16 +196,19 @@ instance [Machine CTX M]: LawfulCategory (_NDEvent M) where
 
   id_left ev := by
     apply _NDEvent.ext'
-    simp
-    intros m x y m' grd₁ grd₂
+    simp only [Category.comp, Category.id, Prod.mk.eta, implies_true, and_true,
+      Subsingleton.forall₂_iff, true_and]
+    intros m x y m' hgrd
     constructor
-    · intro ⟨yy,⟨mm',H₁,H₂'⟩⟩
-      have H₂ := H₂' H₁
-      simp [H₁,H₂]
-    · intro Heff₁
-      exists y
-      exists m'
-      simp [Heff₁]
+    · intro ⟨y',m'',heff₁, heff₂⟩
+      specialize heff₂ heff₁
+      rwa [heff₂.1,heff₂.2]
+    · intro heff
+      exists y, m'
+      apply And.intro heff
+      intro _
+      constructor <;> rfl
+
 
   id_assoc ev₁ ev₂ ev₃ := by
     apply _NDEvent.ext
@@ -261,22 +227,21 @@ instance [Machine CTX M]: LawfulCategory (_NDEvent M) where
           obtain ⟨z, m'', ⟨⟨yy, mm', ⟨Heff₃, H₁⟩⟩, H₂⟩⟩ := H
           have Heff₂ := H₁ Heff₃
           exists yy ; exists mm'
-          simp [Heff₃] at *
+          simp only [Heff₃, forall_true_left, true_and] at *
           exists z ; exists m''
-          simp [Heff₂]
+          simp only [Heff₂, forall_true_left, true_and]
           have Heff₁' := H₂ yy mm'
-          apply Heff₁'
-          constructor
-          · assumption
-          · intro Heff₃_bis
-            assumption
+          -- apply Heff₁'
+          apply Heff₁' Heff₃
+          intro Heff₃_bis
+          assumption
         · intro ⟨yy, mm', ⟨Heff₃,H⟩⟩
           obtain ⟨z, m'', ⟨Heff₂, Heff₁'⟩⟩ := H Heff₃
           exists z ; exists m''
           constructor
           · exists yy ; exists mm'
-            simp [Heff₂, Heff₃]
-          · intros yyy mmm' H
+            simp only [Heff₃, Heff₂, imp_self, and_self]
+          · intros yyy mmm' H _
             exact Heff₁' Heff₂
     -- QED  (a big one!)
 
@@ -334,7 +299,8 @@ instance [Machine CTX M] [Semigroup M]: Arrow (_NDEvent M) where
 instance [Machine CTX M] [Semigroup M]: LawfulArrow (_NDEvent M) where
   arrow_id := by simp [Arrow.arrow]
   arrow_ext f := by
-    simp [Arrow.arrow, Arrow.first]
+    simp only [Arrow.first, first_NDEvent, Arrow.arrow, fun_split, id_eq, _NDEvent.mk.injEq,
+      heq_eq_eq, true_and]
     funext m (x, z) grd ((y, z'), m')
     simp
     constructor
@@ -346,45 +312,54 @@ instance [Machine CTX M] [Semigroup M]: LawfulArrow (_NDEvent M) where
 
   arrow_xcg ev g := by
     apply _NDEvent.ext'
-    simp [Arrow.arrow, Arrow.first]
-    intros m x y yy xx m' grd₁ grd₂
+    simp only [Category.rcomp, Category.comp, Arrow.arrow, fun_split, id_eq, Arrow.first,
+      first_NDEvent, Prod.mk.eta, forall_and_index, ↓existsAndEq, and_true, forall_true_left,
+      exists_eq_left, and_imp, forall_eq_apply_imp_iff, forall_eq, forall_const, true_and,
+      Prod.exists, implies_true, Subsingleton.forall₂_iff, Prod.forall, Prod.mk.injEq]
+    intros m x y yy xx m' grd
     constructor
-    · intro ⟨Heff, Hg⟩
-      exists yy ; exists y ; exists m'
-      simp [Heff, Hg]
-    · simp
-      intros z₁ z₂ mm' Heff Hz₂
-      simp [Heff, Hz₂]
-      intros H₁ H₂ H₃
-      simp [*]
+    · intro heff
+      exists yy, m'
+      apply And.intro heff.1
+      intro heff'
+      exact And.intro (And.intro rfl heff.2) rfl
+    · intro ⟨y',m'',Heff₁,Heff₂⟩
+      specialize Heff₂ Heff₁
+      rw[Heff₂.1.1,Heff₂.2]
+      exact And.intro Heff₁ Heff₂.1.2
 
   arrow_unit ev := by
     apply _NDEvent.ext'
     intro m (x, x')
-    simp [Arrow.arrow, Arrow.first]
-    intros y m' Hgrd Hgrd'
+    simp only [Category.rcomp, Category.comp, Arrow.first, first_NDEvent, Arrow.arrow, pair_first,
+      Prod.mk.eta, and_imp, Prod.exists, ↓existsAndEq, and_true, forall_const, implies_true,
+      forall_and_index, forall_true_left, exists_eq_left, forall_eq_apply_imp_iff, forall_eq,
+      true_and, Subsingleton.forall₂_iff]
+    intro y m' Hgrd
     constructor
-    case a.mp =>
-      intro ⟨y₁, y₂, mm, ⟨H', H⟩⟩
-      simp [H'] at H
-      simp [*]
-    case a.mpr =>
-      intro Heff
-      exists y ; exists x' ; exists m'
-      simp [Heff]
+    · intro ⟨y',m'',Heff₁, Heff₂⟩
+      specialize Heff₂ Heff₁
+      rwa[Heff₂.1,Heff₂.2]
+    · intro Heff
+      exists y ; exists m'
+      apply And.intro Heff (fun _ => ⟨rfl,rfl⟩)
 
   arrow_assoc ev := by
     apply _NDEvent.ext'
     intro m ((x, z), t)
-    simp [Arrow.first, Arrow.arrow]
-    intros y zz tt m' grd₁ grd₂
+    simp only [Category.rcomp, Category.comp, Arrow.first, first_NDEvent, Arrow.arrow, fun_assoc,
+      Prod.mk.eta, and_imp, Prod.exists, ↓existsAndEq, and_true, forall_const, implies_true,
+      forall_and_index, forall_true_left, exists_eq_left, forall_eq_apply_imp_iff, forall_eq,
+      true_and, Subsingleton.forall₂_iff, Prod.forall, Prod.mk.injEq]
+    intros y zz tt m' Hgrd
     constructor
-    case a.mp =>
-      intro ⟨yy,zzz,ttt,mm',⟨H₁,H₂⟩⟩
-      simp [H₁, H₂]
-    case a.mpr =>
+    case mp =>
+      intro ⟨y',m'',Heff₁, Heff₂⟩
+      specialize Heff₂ Heff₁
+      simpa only [Heff₂, and_self, and_true]
+    case mpr =>
       intro ⟨Heff, Hzz, Htt⟩
-      exists y ; exists z ; exists t ; exists m'
+      exists y ; exists m'
       simp [*]
 
 /-  ArrowChoice -/
@@ -444,8 +419,7 @@ instance [Machine CTX M] [Semigroup M] : LawfulArrowPlus (_NDEvent M) where
           exact or_assoc.mp h
         · intro h
           exact or_assoc.mpr h
-      · intros y m'
-        intros grd₁ grd₂
+      · intros y m' grd₁ grd₂
         constructor
         · simp
           intros effectₗ effectᵣ
@@ -456,9 +430,9 @@ instance [Machine CTX M] [Semigroup M] : LawfulArrowPlus (_NDEvent M) where
           · intro grd₂'
             constructor
             · cases grd₂'
-              case a.right.mp.right.left.inl l =>
+              case right.mp.right.left.inl l =>
                 exact (effectₗ (Or.inr l)).2
-              case a.right.mp.right.left.inr r =>
+              case right.mp.right.left.inr r =>
                 intro grd₂'
                 exact (effectₗ (Or.inr grd₂')).2 grd₂'
             · assumption

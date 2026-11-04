@@ -1,6 +1,14 @@
 -- This module serves as the root of the `EventSystems` library.
 -- Import modules here that should be built as part of the library.
 
+-- Algebraic combinators
+import «LeanMachines».Event.Algebra.Basic
+import «LeanMachines».Event.Algebra.Convergent
+import «LeanMachines».Event.Algebra.Ordinary
+import «LeanMachines».NonDet.Algebra.Basic
+import «LeanMachines».NonDet.Algebra.Convergent
+import «LeanMachines».NonDet.Algebra.Ordinary
+
 -- Abstract machines
 import «LeanMachines».Event.Convergent
 import «LeanMachines».NonDet.Convergent
