@@ -279,15 +279,13 @@ def newAbstractInitRNDEvent [Machine ACTX AM] [Machine CTX M] [instR:Refinement 
         have Hlu := ev.lift_unlift am' x Hainv
         rw [←Hlu] at Hini
         have Hss' := Hss Hini ; clear Hss
-        rw [Hlu] at Hss'
-        assumption
+        rwa [Hlu] at Hss'
 
       feasibility := fun x => by
-        simp
+        simp only [AbstractInitRNDEventSpec.to_InitNDEvent, ↓existsAndEq, and_true]
         intros Hagrd
         obtain ⟨y, am', Hafeas⟩ := abs.po.feasibility x Hagrd
         exists y
-        exists (ev.unlift default am' default x)
         exists am'
 
       abstract := abs.to_InitNDEvent
@@ -302,8 +300,7 @@ def newAbstractInitRNDEvent [Machine ACTX AM] [Machine CTX M] [instR:Refinement 
         constructor
         · rw [Hm']
           have Hlu := ev.lift_unlift am' x Hainv
-          rw [Hlu]
-          assumption
+          rwa [Hlu]
         -- and
         rw [Hm']
         rw [ev.lift_unlift]
@@ -422,7 +419,7 @@ def newAbstractAnticipatedRNDEvent [Preorder v] [Machine ACTX AM] [Machine CTX M
 
       variant := fun m => abs.po.variant (ev.lift m)
       nonIncreasing := fun m x => by
-        simp [aev]
+        simp only [newAbstractRNDEvent, AnticipatedNDEvent.toOrdinaryNDEvent, and_imp, aev]
         intros Hinv Hgrd y m' Heff _
         have Hinv' := Refinement.refine_safe (ev.lift m) m Hinv (ev.lift_ref m Hinv)
         apply abs.po.nonIncreasing (ev.lift m) x Hinv' Hgrd y (ev.lift m') Heff
@@ -460,7 +457,8 @@ def newAbstractConvergentRNDEvent [Preorder v] [WellFoundedLT v] [Machine ACTX A
       variant := aev.po.variant
       nonIncreasing := aev.po.nonIncreasing
       convergence := fun m x => by
-        simp [aev]
+        simp only [newAbstractAnticipatedRNDEvent, ConvergentNDEvent.toAnticipatedNDEvent,
+          AnticipatedNDEvent.toOrdinaryNDEvent, newAbstractRNDEvent, and_imp, aev]
         intros Hinv Hgrd y m' Heff _
         have Hinv' := Refinement.refine_safe (ev.lift m) m Hinv (ev.lift_ref m Hinv)
         apply abs.po.convergence (ev.lift m) x Hinv' Hgrd y (ev.lift m') Heff

@@ -64,7 +64,7 @@ open SRefinement
 theorem unlift_refine [Machine ACTX AM] [Machine CTX M] [instSR:SRefinement AM M] {m : M} {am : AM}:
     Machine.invariant m → Machine.invariant am → refine am (unlift m am) := by
   intro Hinv₁ Hinv₂
-  have Href: refine (self:=inferInstanceAs (Refinement AM M)) (lift (unlift m am)) (unlift m am) := rfl
+  have Href: refine (AM := AM) (self:=inferInstance) (lift (unlift m am)) (unlift m am) := rfl
   rw [lift_unlift] at Href <;> assumption
 
 /-!
